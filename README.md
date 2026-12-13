@@ -46,6 +46,12 @@ fearless-scout audit            # check that no champion repeats within a series
 
 `.cache/` holds data derived from GRID and is git-ignored. Do not commit it.
 
+## Coach prep sheet
+
+Choose both teams and any opponent-side or draft controls, then click **Copy prep sheet** to copy
+a Markdown scouting summary into team chat. It includes the opponent's record, first-phase priorities,
+ban suggestions with evidence, and each player's top available champions, all filtered to the selected date.
+
 ## How it works
 
 1. **Extract.** Streams each compressed League feed line by line, keeps only ban and pick events,

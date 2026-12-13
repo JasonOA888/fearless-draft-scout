@@ -53,6 +53,20 @@ def test_board_api_filters_opponent_filled_roles(base_url):
     assert all(row["role"] not in board["opp_filled_roles"] for row in board["first_phase_targets"])
 
 
+def test_prep_api_returns_markdown_with_board_query_parameters(base_url):
+    status, body = get(
+        base_url + "/api/prep?us=1&opp=2&opp_side=blue&opp_filled_roles=top&locked=c01&taken=c02&half_life=21&as_of=2025-03-05T00:00:00Z"
+    )
+    payload = json.loads(body)
+    assert status == 200
+    assert set(payload) == {"markdown"}
+    assert payload["markdown"].startswith(
+        "# Prep sheet: Alpha Esports vs Beta Gaming — 2025-03-05"
+    )
+    assert "### Blue side (1 game)" in payload["markdown"]
+    assert "### Red side" not in payload["markdown"]
+
+
 def test_team_api_includes_side_specific_first_phase_priorities(base_url):
     status, body = get(base_url + "/api/team?id=1&as_of=2025-03-05T00:00:00Z")
     profile = json.loads(body)

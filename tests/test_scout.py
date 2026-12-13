@@ -161,3 +161,37 @@ def test_team_profile_first_phase_priorities_respect_as_of(scout):
     assert [(r["champion_id"], r["count"], r["share"]) for r in red["bans"]] == [
         (G2[i], 1, 1.0) for i in (1, 3, 5)
     ]
+
+
+def test_prep_sheet_contains_date_filtered_profile_and_board(scout):
+    as_of = datetime(2025, 3, 5, tzinfo=timezone.utc)
+    prep = scout.prep_sheet("1", "2", as_of=as_of, opp_side="blue")
+    board = scout.draft_board("1", "2", locked=set(), as_of=as_of, opp_side="blue")
+
+    assert prep.startswith("# Prep sheet: Alpha Esports vs Beta Gaming — 2025-03-05")
+    assert "- Record: 0–2 (2 games)" in prep
+    assert "- Blue-side share: 1/2 games (50%)" in prep
+    assert "### Blue side (1 game)" in prep
+    assert "### Red side" not in prep
+    assert "Champ01 — 1/1 games (100%)" in prep
+    assert "## Top 8 ban suggestions" in prep
+    for threat in board["ban_suggestions"]:
+        assert f"**{threat['champion']}** — {threat['player']} ({threat['role']}); evidence:" in prep
+    for player in board["opp"]["players"]:
+        assert f"### {player['player']} ({player['role']})" in prep
+        for entry in player["available"][:3]:
+            game_label = "game" if entry["games"] == 1 else "games"
+            win_label = "win" if entry["wins"] == 1 else "wins"
+            assert (
+                f"{entry['champion']} — {entry['wins']} {win_label} in "
+                f"{entry['games']} {game_label}"
+            ) in prep
+
+
+def test_prep_sheet_includes_both_sides_without_side_selection(scout):
+    prep = scout.prep_sheet(
+        "1", "2", as_of=datetime(2025, 3, 9, tzinfo=timezone.utc)
+    )
+
+    assert "### Blue side (2 games)" in prep
+    assert "### Red side (1 game)" in prep

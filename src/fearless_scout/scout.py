@@ -324,6 +324,95 @@ class Scout:
             "players": players,
         }
 
+    def prep_sheet(
+        self,
+        us: str,
+        opp: str,
+        as_of: datetime | None = None,
+        opp_side: str | None = None,
+        *,
+        locked: set[str] | None = None,
+        taken: set[str] | None = None,
+        half_life: float = DEFAULT_HALF_LIFE_DAYS,
+        opp_filled_roles: set[str] | None = None,
+    ) -> str:
+        """Format the existing board and team profile as a shareable Markdown report."""
+        as_of = as_of or datetime.now(timezone.utc)
+        board = self.draft_board(
+            us,
+            opp,
+            locked=set(locked or ()),
+            taken=taken,
+            as_of=as_of,
+            half_life=half_life,
+            k=8,
+            opp_side=opp_side,
+            opp_filled_roles=opp_filled_roles,
+        )
+        profile = self.team_profile(opp, as_of, half_life)
+        losses = profile["games"] - profile["wins"]
+        blue_share = round(100 * profile["blue_games"] / profile["games"]) if profile["games"] else 0
+        lines = [
+            f"# Prep sheet: {board['us']['team']} vs {board['opp']['team']} — {as_of.date().isoformat()}",
+            "",
+            "## Opponent snapshot",
+            f"- Record: {profile['wins']}–{losses} ({profile['games']} games)",
+            f"- Blue-side share: {profile['blue_games']}/{profile['games']} games ({blue_share}%)",
+            "",
+            "## First-phase priorities",
+        ]
+
+        sides = (opp_side,) if opp_side else ("blue", "red")
+        priorities = profile["first_phase_priorities"]
+        for side in sides:
+            data = priorities[side]
+            game_label = "game" if data["games"] == 1 else "games"
+            lines.extend(("", f"### {side.title()} side ({data['games']} {game_label})"))
+            for phase, label, actions in (("bans", "Bans", "1–6"), ("picks", "Picks", "7–12")):
+                lines.extend(("", f"**{label} (actions {actions})**"))
+                rows = data[phase][:5]
+                if rows:
+                    lines.extend(
+                        f"- {row['champion']} — {row['count']}/{row['games']} games ({round(100 * row['share'])}%)"
+                        for row in rows
+                    )
+                else:
+                    lines.append("- No first-phase data.")
+
+        lines.extend(("", "## Top 8 ban suggestions"))
+        for index, threat in enumerate(board["ban_suggestions"], start=1):
+            if threat["evidence"] == "personal":
+                win_label = "win" if threat["wins"] == 1 else "wins"
+                game_label = "game" if threat["games"] == 1 else "games"
+                evidence = (
+                    f"{threat['wins']} {win_label} in {threat['games']} {game_label}; "
+                    f"last played {threat['last_played']}"
+                )
+            else:
+                evidence = f"role meta; {threat['games']} personal games"
+            lines.append(
+                f"{index}. **{threat['champion']}** — {threat['player']} ({threat['role']}); "
+                f"evidence: {evidence}."
+            )
+        if not board["ban_suggestions"]:
+            lines.append("- No ban suggestions available.")
+
+        lines.extend(("", "## Opponent players: top available champions"))
+        for player in board["opp"]["players"]:
+            lines.extend(("", f"### {player['player']} ({player['role']})"))
+            entries = player["available"][:3]
+            if entries:
+                for entry in entries:
+                    game_label = "game" if entry["games"] == 1 else "games"
+                    win_label = "win" if entry["wins"] == 1 else "wins"
+                    lines.append(
+                        f"- {entry['champion']} — {entry['wins']} {win_label} in "
+                        f"{entry['games']} {game_label}; last played {entry['last_played']}"
+                    )
+            else:
+                lines.append("- No available champion history.")
+        return "\n".join(lines)
+
     def fearless_depth(self, team_id: str, games: list[Game]) -> dict:
         """How deep the team's pools go once Fearless locks start to bite."""
         per_series: dict[str, list[Game]] = defaultdict(list)

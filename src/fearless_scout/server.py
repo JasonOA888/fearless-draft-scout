@@ -60,6 +60,20 @@ class Api:
             opp_filled_roles=_ids(q.get("opp_filled_roles")),
         )
 
+    def prep(self, q: dict) -> dict:
+        return {
+            "markdown": self.scout.prep_sheet(
+                us=q["us"],
+                opp=q["opp"],
+                as_of=_as_of(q.get("as_of")),
+                opp_side=q.get("opp_side") or None,
+                locked=_ids(q.get("locked")),
+                taken=_ids(q.get("taken")),
+                half_life=float(q.get("half_life", DEFAULT_HALF_LIFE_DAYS)),
+                opp_filled_roles=_ids(q.get("opp_filled_roles")),
+            )
+        }
+
     def series_list(self, q: dict) -> dict:
         tid = q["team"]
         rows = []
@@ -110,6 +124,7 @@ def make_handler(api: Api):
         "/api/meta": api.meta,
         "/api/team": api.team,
         "/api/board": api.board,
+        "/api/prep": api.prep,
         "/api/series-list": api.series_list,
         "/api/series": api.series,
         "/api/audit": api.audit,

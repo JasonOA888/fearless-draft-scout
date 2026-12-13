@@ -30,6 +30,7 @@ async function init() {
   $("oppSide").onchange = refresh;
   for (const input of document.querySelectorAll(".oppFilledRole")) input.onchange = refresh;
   $("halfLife").onchange = refresh;
+  $("copyPrep").onclick = copyPrepSheet;
   $("series").onchange = loadSeries;
   $("gameNo").onchange = applyGame;
   $("lockInput").onchange = (e) => {
@@ -90,13 +91,30 @@ function renderSeries() {
     </div>`).join("");
 }
 
-async function refresh() {
+function currentBoardParams() {
   const g = state.series?.games.find((x) => String(x.game_number) === $("gameNo").value);
   const oppFilledRoles = [...document.querySelectorAll(".oppFilledRole:checked")].map((input) => input.value).join(",");
-  const params = { us: $("us").value, opp: $("opp").value, opp_side: $("oppSide").value, opp_filled_roles: oppFilledRoles, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
+  return { us: $("us").value, opp: $("opp").value, opp_side: $("oppSide").value, opp_filled_roles: oppFilledRoles, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
+}
+
+async function refresh() {
+  const params = currentBoardParams();
   const [board, profile] = await Promise.all([api("board", params), api("team", { id: params.opp, as_of: params.as_of, half_life: params.half_life })]);
   renderBoard(board);
   renderProfile(profile);
+}
+
+async function copyPrepSheet() {
+  const status = $("copyPrepStatus");
+  status.textContent = "";
+  try {
+    const { markdown } = await api("prep", currentBoardParams());
+    await navigator.clipboard.writeText(markdown);
+    status.textContent = "Copied";
+    setTimeout(() => { status.textContent = ""; }, 1800);
+  } catch (error) {
+    status.textContent = "Copy failed";
+  }
 }
 
 function renderBoard(b) {
