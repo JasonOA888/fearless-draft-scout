@@ -155,7 +155,7 @@ def make_handler(api: Api):
             suffix = "." + name.rsplit(".", 1)[-1] if "." in name else ""
             static = resources.files("fearless_scout") / "static"
             target = static / name
-            if "/" in name or suffix not in STATIC_TYPES or not target.is_file():
+            if "/" in name or "\\" in name or ".." in name or suffix not in STATIC_TYPES or not target.is_file():
                 self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
                 return
             self._send(HTTPStatus.OK, target.read_bytes(), STATIC_TYPES[suffix])
