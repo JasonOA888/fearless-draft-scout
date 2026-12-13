@@ -320,7 +320,7 @@ class Scout:
             "win_rate_by_game_number": {
                 str(k): {"games": len(v), "wins": sum(v)} for k, v in sorted(by_game_number.items())
             },
-            "fearless_depth": self.fearless_depth(team_id, games),
+            "fearless_depth": self.fearless_depth(team_id, games, half_life),
             "players": players,
         }
 
@@ -413,7 +413,9 @@ class Scout:
                 lines.append("- No available champion history.")
         return "\n".join(lines)
 
-    def fearless_depth(self, team_id: str, games: list[Game]) -> dict:
+    def fearless_depth(
+        self, team_id: str, games: list[Game], half_life: float = DEFAULT_HALF_LIFE_DAYS
+    ) -> dict:
         """How deep the team's pools go once Fearless locks start to bite."""
         per_series: dict[str, list[Game]] = defaultdict(list)
         for g in games:
@@ -428,7 +430,7 @@ class Scout:
                 side = g.sides[team_id]
                 hits = 0
                 for player, champ in side.players.items():
-                    top5 = {e.champion_id for e in self.player_pool(player, g.started_at)[:5]}
+                    top5 = {e.champion_id for e in self.player_pool(player, g.started_at, half_life)[:5]}
                     hits += champ in top5
                 if side.players:
                     comfort_by_game[g.game_number].append(hits / len(side.players))
