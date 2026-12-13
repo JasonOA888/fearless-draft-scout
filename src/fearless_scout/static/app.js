@@ -48,7 +48,8 @@ async function loadSeriesList() {
   const sorted = [...series.filter((s) => s.teams.some((t) => t.team_id === us)), ...series.filter((s) => !s.teams.some((t) => t.team_id === us))];
   $("series").replaceChildren(option("", "Live (today, nothing locked)"), ...sorted.map((s) =>
     option(s.series_id, `${s.start.slice(0, 10)} ${s.teams.map((t) => t.team).join(" vs ")} (${Object.values(s.score).join("-")}) ${s.event}`)));
-  state.series = null; state.locks.clear(); renderLocks(); $("gameNo").replaceChildren(); $("seriesPanel").hidden = true;
+  if (state.series) { state.locks.clear(); renderLocks(); }
+  state.series = null; $("gameNo").replaceChildren(); $("seriesPanel").hidden = true;
 }
 
 async function loadSeries() {
