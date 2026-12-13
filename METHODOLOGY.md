@@ -91,6 +91,10 @@ What this shows:
 
 ## Limitations
 
-- Role inference can be wrong for flex picks and substitutes.
-- Draft-phase context (blue or red side, counter-picks, our own bans) is not modelled yet.
+- Role inference can be wrong for flex picks and substitutes. It labels each player's role from their
+  whole history, including games after the one being scored, so the backtest is leak-free for picks
+  but not for these role labels (a player's role rarely changes, so the effect should be small).
+- The roster for a game is the team's latest lineup before it, so a new substitute is not scouted
+  until their first game.
+- Side and filled roles only filter or re-rank the board; counter-picks and our own bans are not modelled.
 - Teams with few recent games fall back mostly on the role meta, which the evidence column makes visible.
