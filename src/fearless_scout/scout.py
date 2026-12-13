@@ -363,6 +363,7 @@ class Scout:
         half_life: float = DEFAULT_HALF_LIFE_DAYS,
         k: int = 8,
         opp_side: str | None = None,
+        opp_filled_roles: set[str] | None = None,
     ) -> dict:
         m = self.model
         as_of = as_of or datetime.now(timezone.utc)
@@ -371,8 +372,12 @@ class Scout:
         unavailable = set(locked) | set(taken or ())
         opp_players = self.roster(opp, as_of)
         our_players = self.roster(us, as_of)
+        filled_roles = set(opp_filled_roles or ())
+        remaining_opp_players = [
+            player for player in opp_players if m.player_roles.get(player) not in filled_roles
+        ]
 
-        threats = self.pick_threats(opp_players, as_of, unavailable, half_life)
+        threats = self.pick_threats(remaining_opp_players, as_of, unavailable, half_life)
         first_phase_targets = []
         if opp_side:
             opp_games = [g for g in m.team_games(opp) if g.started_at < as_of]
@@ -412,6 +417,7 @@ class Scout:
             "opp": {"team_id": opp, "team": m.teams.get(opp, opp), "players": players_view(opp_players)},
             "locked": sorted(m.champions.get(c, c) for c in locked),
             "opp_side": opp_side,
+            "opp_filled_roles": sorted(filled_roles),
             "ban_suggestions": ban_suggestions,
             "first_phase_targets": first_phase_targets,
         }

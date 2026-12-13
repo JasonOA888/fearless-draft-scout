@@ -70,6 +70,47 @@ def test_board_side_first_phase_shares_respect_as_of_and_unavailable(scout):
     assert next(row for row in board["ban_suggestions"] if row["champion_id"] == G3[6])["first_phase_pick_share"] == 0.0
 
 
+def test_board_filled_roles_filter_suggestions_and_targets(scout):
+    as_of = datetime(2025, 3, 9, tzinfo=timezone.utc)
+    filled_roles = {scout.model.player_roles["6"]}
+    baseline = scout.draft_board("1", "2", locked=set(), as_of=as_of, opp_side="blue", k=100)
+    board = scout.draft_board(
+        "1", "2", locked=set(), as_of=as_of, opp_side="blue", k=100,
+        opp_filled_roles=filled_roles,
+    )
+    remaining_players = [
+        player for player in scout.roster("2", as_of)
+        if scout.model.player_roles.get(player) not in filled_roles
+    ]
+    expected_threats = scout.pick_threats(
+        remaining_players, as_of, set(), DEFAULT_HALF_LIFE_DAYS
+    )
+    pick_shares = {
+        row["champion_id"]: row["first_phase_pick_share"]
+        for row in baseline["ban_suggestions"]
+    }
+    expected_targets = sorted(
+        expected_threats,
+        key=lambda row: -(row["score"] * (1 + pick_shares.get(row["champion_id"], 0.0))),
+    )[:100]
+
+    assert board["opp_filled_roles"] == sorted(filled_roles)
+    assert [row["champion_id"] for row in board["ban_suggestions"]] == [
+        row["champion_id"] for row in expected_threats
+    ]
+    assert [row["champion_id"] for row in board["first_phase_targets"]] == [
+        row["champion_id"] for row in expected_targets
+    ]
+    assert all(row["role"] not in filled_roles for row in board["ban_suggestions"])
+    assert all(row["role"] not in filled_roles for row in board["first_phase_targets"])
+    empty_roles = scout.draft_board(
+        "1", "2", locked=set(), as_of=as_of, opp_side="blue", k=100,
+        opp_filled_roles=set(),
+    )
+    assert empty_roles["ban_suggestions"] == baseline["ban_suggestions"]
+    assert empty_roles["first_phase_targets"] == baseline["first_phase_targets"]
+
+
 def test_as_of_hides_future_games(scout):
     before = datetime(2025, 3, 1, 10, 0, tzinfo=timezone.utc)
     assert scout.player_pool("1", before) == []

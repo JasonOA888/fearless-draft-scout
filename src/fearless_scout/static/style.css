@@ -7,6 +7,9 @@ h2 { margin:0 0 10px; font-size:15px; }
 .sub, .hint { color:var(--muted); font-size:12px; font-weight:normal; }
 .controls, .locks { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; padding:10px 24px; }
 .controls label { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:12px; }
+.role-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.role-filter label { display:flex; flex-direction:row; align-items:center; gap:4px; }
+input[type="checkbox"] { margin:0; padding:0; accent-color:var(--accent); }
 select, input, button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
 button { cursor:pointer; }
 .locks { align-items:center; }

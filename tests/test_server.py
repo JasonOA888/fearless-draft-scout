@@ -42,6 +42,17 @@ def test_board_api_accepts_opponent_side(base_url):
     assert all("first_phase_pick_share" in row for row in board["ban_suggestions"])
 
 
+def test_board_api_filters_opponent_filled_roles(base_url):
+    status, body = get(
+        base_url + "/api/board?us=1&opp=2&opp_side=blue&opp_filled_roles=top,jungle&as_of=2025-03-09T00:00:00Z"
+    )
+    board = json.loads(body)
+    assert status == 200
+    assert board["opp_filled_roles"] == ["jungle", "top"]
+    assert all(row["role"] not in board["opp_filled_roles"] for row in board["ban_suggestions"])
+    assert all(row["role"] not in board["opp_filled_roles"] for row in board["first_phase_targets"])
+
+
 def test_team_api_includes_side_specific_first_phase_priorities(base_url):
     status, body = get(base_url + "/api/team?id=1&as_of=2025-03-05T00:00:00Z")
     profile = json.loads(body)

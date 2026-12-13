@@ -28,6 +28,7 @@ async function init() {
   $("us").onchange = () => loadSeriesList().then(refresh);
   $("opp").onchange = () => loadSeriesList().then(refresh);
   $("oppSide").onchange = refresh;
+  for (const input of document.querySelectorAll(".oppFilledRole")) input.onchange = refresh;
   $("halfLife").onchange = refresh;
   $("series").onchange = loadSeries;
   $("gameNo").onchange = applyGame;
@@ -91,7 +92,8 @@ function renderSeries() {
 
 async function refresh() {
   const g = state.series?.games.find((x) => String(x.game_number) === $("gameNo").value);
-  const params = { us: $("us").value, opp: $("opp").value, opp_side: $("oppSide").value, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
+  const oppFilledRoles = [...document.querySelectorAll(".oppFilledRole:checked")].map((input) => input.value).join(",");
+  const params = { us: $("us").value, opp: $("opp").value, opp_side: $("oppSide").value, opp_filled_roles: oppFilledRoles, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
   const [board, profile] = await Promise.all([api("board", params), api("team", { id: params.opp, as_of: params.as_of, half_life: params.half_life })]);
   renderBoard(board);
   renderProfile(profile);
