@@ -46,7 +46,7 @@ async function loadSeriesList() {
   const { series } = await api("series-list", { team: $("opp").value });
   const us = $("us").value;
   const sorted = [...series.filter((s) => s.teams.some((t) => t.team_id === us)), ...series.filter((s) => !s.teams.some((t) => t.team_id === us))];
-  $("series").replaceChildren(option("", "Live (today, nothing locked)"), ...sorted.map((s) =>
+  $("series").replaceChildren(option("", "Live (today)"), ...sorted.map((s) =>
     option(s.series_id, `${s.start.slice(0, 10)} ${s.teams.map((t) => t.team).join(" vs ")} (${Object.values(s.score).join("-")}) ${s.event}`)));
   if (state.series) { state.locks.clear(); renderLocks(); }
   state.series = null; $("gameNo").replaceChildren(); $("seriesPanel").hidden = true;
