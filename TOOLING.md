@@ -32,6 +32,7 @@ The `.idea/` project files are committed; per-user IDE state is git-ignored.
 | Opponent-side ban targets on the draft board (`scout.py`, `server.py`, `index.html`, `app.js`, tests) | Junie in PyCharm | Factored the first-phase counts into a shared helper, added the `opp_side` option, first-phase pick shares and side-weighted ban targets, the side selector and 3 tests, keeping the backtested ban ranking unchanged |
 | Role-aware second-phase bans (`scout.py`, `server.py`, `index.html`, `app.js`, `style.css`, tests) | Junie in PyCharm | Added the `opp_filled_roles` option that drops opponents who have already picked from both ban rankings, the role checkboxes and 2 tests, with unchanged output when no role is filled |
 | Coach prep sheet (`scout.py`, `server.py`, `index.html`, `app.js`, `README.md`, tests) | Junie in PyCharm | Added `Scout.prep_sheet`, the `/api/prep` endpoint, the **Copy prep sheet** button, a README section and 3 tests; the sheet reuses the board and profile and shows a sample size for every number |
+| Code review fixes (static path check, replay lock reset, Fearless depth half-life, methodology limitations) | Devin from a shell, after Devin Review on the pull request | Small fixes to findings from an automated review; not written in a JetBrains tool |
 
 ## AI data settings
 
