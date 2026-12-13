@@ -21,15 +21,21 @@ The first version was written without any JetBrains tool, because no JetBrains a
 
 ## Phase 2: JetBrains
 
-*To be written once work moves into JetBrains tools. Planned:*
+From 13 December 2026 the project is developed in PyCharm 2026.3.1 (30-day Pro trial), signed in
+to Jason Li's JetBrains account, with Junie (Junie Lite, the free tier) as the coding agent.
+Devin still directs the work through the IDE, and every Junie change is reviewed before commit.
+The `.idea/` project files are committed; per-user IDE state is git-ignored.
 
-- Open the project in PyCharm and use its inspections, debugger and test runner on the pipeline
-  and the backtest.
-- Use Junie or JetBrains Air for the next features (draft-phase context, side selection), with the
-  `.idea/`, `.junie/` or `.air/` project files committed as evidence.
-- Record here, per feature, which tool was used and what it contributed.
+| Feature | Tool | What it contributed |
+| --- | --- | --- |
+| Side-specific first-phase priorities in team profiles (`scout.py`, `app.js`, tests) | Junie in PyCharm | Implemented the blue/red first-phase ban and pick aggregates, the UI cards and 3 tests from a written task; ran the test suite through PyCharm with per-command approval |
 
 ## AI data settings
 
 The GRID data license requires turning on any no-training or no-retention option an AI tool offers.
-*To confirm and list per tool before submission.*
+
+- **PyCharm / Junie:** Settings > Appearance & Behavior > System Settings > Data Sharing:
+  "Send detailed code-related data" (used for model training) is off, and automatic error reports
+  and anonymous usage statistics are off.
+- **Junie tasks** tell the agent not to open, copy or print GRID data files; it works on code and
+  synthetic test fixtures only.

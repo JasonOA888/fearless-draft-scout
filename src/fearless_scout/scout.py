@@ -19,6 +19,7 @@ DEFAULT_HALF_LIFE_DAYS = 45.0
 META_HALF_LIFE_DAYS = 7.0
 META_PSEUDO_GAMES = 32.0
 FIRST_BAN_PHASE = 6  # draft sequence numbers 1-6 are the first ban phase
+FIRST_PICK_PHASE_END = 12  # draft sequence numbers 7-12 are the first pick phase
 
 
 def weight(when: datetime, as_of: datetime, half_life_days: float) -> float:
@@ -211,14 +212,35 @@ class Scout:
         games = [g for g in m.team_games(team_id) if g.started_at < as_of]
         n = len(games)
         bans, first_bans, banned_against, picks, pick_wins = (Counter() for _ in range(5))
+        side_games: Counter = Counter()
+        first_phase_counts = {
+            side: {phase: Counter() for phase in ("bans", "picks")}
+            for side in ("blue", "red")
+        }
+        first_phase_seq = {
+            side: {phase: {} for phase in ("bans", "picks")}
+            for side in ("blue", "red")
+        }
         blue = wins = 0
         by_game_number: dict[int, list[bool]] = defaultdict(list)
         for g in games:
             side = g.sides[team_id]
             opp = g.opponent(team_id)
+            side_games[side.side] += 1
             blue += side.side == "blue"
             wins += side.won
             by_game_number[g.game_number].append(side.won)
+            for a in sorted(g.draft, key=lambda action: action.seq):
+                if a.team_id != team_id:
+                    continue
+                if a.action == "ban" and a.seq <= FIRST_BAN_PHASE:
+                    phase = "bans"
+                elif a.action == "pick" and FIRST_BAN_PHASE < a.seq <= FIRST_PICK_PHASE_END:
+                    phase = "picks"
+                else:
+                    continue
+                first_phase_counts[side.side][phase][a.champion_id] += 1
+                first_phase_seq[side.side][phase].setdefault(a.champion_id, a.seq)
             for a in side.bans:
                 bans[a.champion_id] += 1
                 if a.seq <= FIRST_BAN_PHASE:
@@ -237,6 +259,27 @@ class Scout:
                     row["wins"] = wins_c[champ]
                 rows.append(row)
             return rows
+
+        first_phase_priorities = {}
+        for side_name in ("blue", "red"):
+            side_n = side_games[side_name]
+            phase_rows = {}
+            for phase in ("bans", "picks"):
+                counts = first_phase_counts[side_name][phase]
+                seq = first_phase_seq[side_name][phase]
+                rows = [
+                    {
+                        "champion_id": champ,
+                        "champion": m.champions.get(champ, champ),
+                        "count": count,
+                        "games": side_n,
+                        "share": round(count / side_n, 3) if side_n else 0.0,
+                    }
+                    for champ, count in counts.items()
+                ]
+                rows.sort(key=lambda row: (-row["count"], seq[row["champion_id"]]))
+                phase_rows[phase] = rows[:10]
+            first_phase_priorities[side_name] = {"games": side_n, **phase_rows}
 
         players = []
         for p in self.roster(team_id, as_of):
@@ -261,6 +304,7 @@ class Scout:
             "last_seen": games[-1].started_at.date().isoformat() if games else None,
             "bans": top(bans),
             "first_phase_bans": top(first_bans),
+            "first_phase_priorities": first_phase_priorities,
             "banned_against": top(banned_against),
             "picks": top(picks, wins_c=pick_wins),
             "win_rate_by_game_number": {

@@ -123,9 +123,18 @@ function renderProfile(p) {
   $("profileTitle").textContent = `${p.team}: tendencies (${record(p.wins, p.games)}, ${p.blue_games} on blue)`;
   const list = (rows, fmt) => `<ol>${rows.map((r) => `<li>${esc(r.champion)} <span class="hint">${fmt(r)}</span></li>`).join("")}</ol>`;
   const ofGames = (r) => `${r.count}/${r.games}`;
+  const firstPhase = (side) => {
+    const data = p.first_phase_priorities[side];
+    const priority = (rows) => list(rows.slice(0, 6), (r) => `${r.count}/${r.games} · ${pct(r.share)}`);
+    return `<div class="card"><h3>${side === "blue" ? "Blue" : "Red"}-side first phase (${data.games} games)</h3>
+      <p class="hint">Bans (actions 1–6)</p>${priority(data.bans)}
+      <p class="hint">Picks (actions 7–12)</p>${priority(data.picks)}</div>`;
+  };
   const comfort = p.fearless_depth.comfort_pick_rate_by_game_number;
   const wr = p.win_rate_by_game_number;
   $("profile").innerHTML = `
+    ${firstPhase("blue")}
+    ${firstPhase("red")}
     <div class="card"><h3>First-phase bans</h3>${list(p.first_phase_bans.slice(0, 6), ofGames)}</div>
     <div class="card"><h3>Opponents ban against them</h3>${list(p.banned_against.slice(0, 6), ofGames)}</div>
     <div class="card"><h3>Most picked</h3>${list(p.picks.slice(0, 6), (r) => `${r.count} picks, ${r.wins}W`)}</div>

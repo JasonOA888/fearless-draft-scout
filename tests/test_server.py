@@ -31,6 +31,14 @@ def test_meta_and_board(base_url):
     assert status == 200 and json.loads(body)["opp"]["team"] == "Beta Gaming"
 
 
+def test_team_api_includes_side_specific_first_phase_priorities(base_url):
+    status, body = get(base_url + "/api/team?id=1&as_of=2025-03-05T00:00:00Z")
+    profile = json.loads(body)
+    assert status == 200
+    assert profile["first_phase_priorities"]["red"]["games"] == 1
+    assert profile["first_phase_priorities"]["blue"]["games"] == 1
+
+
 def test_series_replay(base_url):
     _, body = get(base_url + "/api/series?id=100")
     s = json.loads(body)

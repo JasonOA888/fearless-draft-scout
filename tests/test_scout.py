@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from conftest import ACTIONS, G1
+from conftest import ACTIONS, G1, G2, G3
 from fearless_scout.scout import locked_champions
 
 G1_PICKS = {G1[i] for i in range(20) if ACTIONS[i] == "pick"}
@@ -42,3 +42,41 @@ def test_team_profile_counts(scout):
     assert p["games"] == 3 and p["wins"] == 2 and p["blue_games"] == 1
     assert sum(r["count"] for r in p["picks"]) <= 15
     assert p["win_rate_by_game_number"] == {"1": {"games": 2, "wins": 1}, "2": {"games": 1, "wins": 1}}
+
+
+def test_team_profile_first_phase_priorities_by_side(scout):
+    p = scout.team_profile("1", as_of=datetime(2025, 4, 1, tzinfo=timezone.utc))
+    priorities = p["first_phase_priorities"]
+
+    blue = priorities["blue"]
+    assert blue["games"] == 1
+    assert [(r["champion_id"], r["count"], r["games"], r["share"]) for r in blue["bans"]] == [
+        (G1[i], 1, 1, 1.0) for i in (0, 2, 4)
+    ]
+    assert [(r["champion_id"], r["count"], r["share"]) for r in blue["picks"]] == [
+        (G1[i], 1, 1.0) for i in (6, 9, 10)
+    ]
+
+    red = priorities["red"]
+    assert red["games"] == 2
+    assert [(r["champion_id"], r["count"], r["games"], r["share"]) for r in red["bans"]] == [
+        (champ, 1, 2, 0.5)
+        for i in (1, 3, 5)
+        for champ in (G2[i], G3[i])
+    ]
+    assert [(r["champion_id"], r["count"], r["games"], r["share"]) for r in red["picks"]] == [
+        (G2[7], 2, 2, 1.0),
+        (G3[7], 1, 2, 0.5),
+        (G2[8], 1, 2, 0.5),
+        (G2[11], 1, 2, 0.5),
+        (G3[11], 1, 2, 0.5),
+    ]
+
+
+def test_team_profile_first_phase_priorities_respect_as_of(scout):
+    p = scout.team_profile("1", as_of=datetime(2025, 3, 5, tzinfo=timezone.utc))
+    red = p["first_phase_priorities"]["red"]
+    assert red["games"] == 1
+    assert [(r["champion_id"], r["count"], r["share"]) for r in red["bans"]] == [
+        (G2[i], 1, 1.0) for i in (1, 3, 5)
+    ]

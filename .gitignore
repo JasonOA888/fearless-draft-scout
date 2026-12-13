@@ -14,3 +14,7 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
+# IDE: share project config, keep per-user state out
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
