@@ -204,6 +204,53 @@ class Scout:
 
     # ---- team profile ------------------------------------------------------
 
+    def _first_phase_priorities(self, team_id: str, games: list[Game]) -> dict:
+        """Count first-phase bans and picks by side in the supplied games."""
+        m = self.model
+        side_games: Counter = Counter()
+        counts = {
+            side: {phase: Counter() for phase in ("bans", "picks")}
+            for side in ("blue", "red")
+        }
+        first_seq = {
+            side: {phase: {} for phase in ("bans", "picks")}
+            for side in ("blue", "red")
+        }
+        for game in games:
+            side = game.sides[team_id].side
+            side_games[side] += 1
+            for action in sorted(game.draft, key=lambda a: a.seq):
+                if action.team_id != team_id:
+                    continue
+                if action.action == "ban" and action.seq <= FIRST_BAN_PHASE:
+                    phase = "bans"
+                elif action.action == "pick" and FIRST_BAN_PHASE < action.seq <= FIRST_PICK_PHASE_END:
+                    phase = "picks"
+                else:
+                    continue
+                counts[side][phase][action.champion_id] += 1
+                first_seq[side][phase].setdefault(action.champion_id, action.seq)
+
+        priorities = {}
+        for side in ("blue", "red"):
+            side_n = side_games[side]
+            phase_rows = {}
+            for phase in ("bans", "picks"):
+                rows = [
+                    {
+                        "champion_id": champion,
+                        "champion": m.champions.get(champion, champion),
+                        "count": count,
+                        "games": side_n,
+                        "share": round(count / side_n, 3) if side_n else 0.0,
+                    }
+                    for champion, count in counts[side][phase].items()
+                ]
+                rows.sort(key=lambda row: (-row["count"], first_seq[side][phase][row["champion_id"]]))
+                phase_rows[phase] = rows
+            priorities[side] = {"games": side_n, **phase_rows}
+        return priorities
+
     def team_profile(
         self, team_id: str, as_of: datetime | None = None, half_life: float = DEFAULT_HALF_LIFE_DAYS
     ) -> dict:
@@ -212,35 +259,14 @@ class Scout:
         games = [g for g in m.team_games(team_id) if g.started_at < as_of]
         n = len(games)
         bans, first_bans, banned_against, picks, pick_wins = (Counter() for _ in range(5))
-        side_games: Counter = Counter()
-        first_phase_counts = {
-            side: {phase: Counter() for phase in ("bans", "picks")}
-            for side in ("blue", "red")
-        }
-        first_phase_seq = {
-            side: {phase: {} for phase in ("bans", "picks")}
-            for side in ("blue", "red")
-        }
         blue = wins = 0
         by_game_number: dict[int, list[bool]] = defaultdict(list)
         for g in games:
             side = g.sides[team_id]
             opp = g.opponent(team_id)
-            side_games[side.side] += 1
             blue += side.side == "blue"
             wins += side.won
             by_game_number[g.game_number].append(side.won)
-            for a in sorted(g.draft, key=lambda action: action.seq):
-                if a.team_id != team_id:
-                    continue
-                if a.action == "ban" and a.seq <= FIRST_BAN_PHASE:
-                    phase = "bans"
-                elif a.action == "pick" and FIRST_BAN_PHASE < a.seq <= FIRST_PICK_PHASE_END:
-                    phase = "picks"
-                else:
-                    continue
-                first_phase_counts[side.side][phase][a.champion_id] += 1
-                first_phase_seq[side.side][phase].setdefault(a.champion_id, a.seq)
             for a in side.bans:
                 bans[a.champion_id] += 1
                 if a.seq <= FIRST_BAN_PHASE:
@@ -260,26 +286,10 @@ class Scout:
                 rows.append(row)
             return rows
 
-        first_phase_priorities = {}
-        for side_name in ("blue", "red"):
-            side_n = side_games[side_name]
-            phase_rows = {}
-            for phase in ("bans", "picks"):
-                counts = first_phase_counts[side_name][phase]
-                seq = first_phase_seq[side_name][phase]
-                rows = [
-                    {
-                        "champion_id": champ,
-                        "champion": m.champions.get(champ, champ),
-                        "count": count,
-                        "games": side_n,
-                        "share": round(count / side_n, 3) if side_n else 0.0,
-                    }
-                    for champ, count in counts.items()
-                ]
-                rows.sort(key=lambda row: (-row["count"], seq[row["champion_id"]]))
-                phase_rows[phase] = rows[:10]
-            first_phase_priorities[side_name] = {"games": side_n, **phase_rows}
+        first_phase_priorities = self._first_phase_priorities(team_id, games)
+        for side_priorities in first_phase_priorities.values():
+            side_priorities["bans"] = side_priorities["bans"][:10]
+            side_priorities["picks"] = side_priorities["picks"][:10]
 
         players = []
         for p in self.roster(team_id, as_of):
@@ -352,14 +362,30 @@ class Scout:
         as_of: datetime | None = None,
         half_life: float = DEFAULT_HALF_LIFE_DAYS,
         k: int = 8,
+        opp_side: str | None = None,
     ) -> dict:
         m = self.model
         as_of = as_of or datetime.now(timezone.utc)
+        if opp_side not in (None, "blue", "red"):
+            raise ValueError("opp_side must be 'blue' or 'red'")
         unavailable = set(locked) | set(taken or ())
         opp_players = self.roster(opp, as_of)
         our_players = self.roster(us, as_of)
 
         threats = self.pick_threats(opp_players, as_of, unavailable, half_life)
+        first_phase_targets = []
+        if opp_side:
+            opp_games = [g for g in m.team_games(opp) if g.started_at < as_of]
+            priorities = self._first_phase_priorities(opp, opp_games)[opp_side]["picks"]
+            pick_shares = {row["champion_id"]: row["share"] for row in priorities}
+            threats = [
+                {**threat, "first_phase_pick_share": pick_shares.get(threat["champion_id"], 0.0)}
+                for threat in threats
+            ]
+            first_phase_targets = sorted(
+                threats,
+                key=lambda threat: -(threat["score"] * (1 + threat["first_phase_pick_share"])),
+            )[:k]
         ban_suggestions = threats[:k]
 
         def players_view(players: list[str]) -> list[dict]:
@@ -385,5 +411,7 @@ class Scout:
             "us": {"team_id": us, "team": m.teams.get(us, us), "players": players_view(our_players)},
             "opp": {"team_id": opp, "team": m.teams.get(opp, opp), "players": players_view(opp_players)},
             "locked": sorted(m.champions.get(c, c) for c in locked),
+            "opp_side": opp_side,
             "ban_suggestions": ban_suggestions,
+            "first_phase_targets": first_phase_targets,
         }

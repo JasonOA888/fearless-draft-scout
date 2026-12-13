@@ -56,6 +56,7 @@ class Api:
         return self.scout.draft_board(
             us=q["us"], opp=q["opp"], locked=_ids(q.get("locked")), taken=_ids(q.get("taken")),
             as_of=_as_of(q.get("as_of")), half_life=float(q.get("half_life", DEFAULT_HALF_LIFE_DAYS)),
+            opp_side=q.get("opp_side") or None,
         )
 
     def series_list(self, q: dict) -> dict:

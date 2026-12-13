@@ -29,6 +29,7 @@ The `.idea/` project files are committed; per-user IDE state is git-ignored.
 | Feature | Tool | What it contributed |
 | --- | --- | --- |
 | Side-specific first-phase priorities in team profiles (`scout.py`, `app.js`, tests) | Junie in PyCharm | Implemented the blue/red first-phase ban and pick aggregates, the UI cards and 3 tests from a written task; ran the test suite through PyCharm with per-command approval |
+| Opponent-side ban targets on the draft board (`scout.py`, `server.py`, `index.html`, `app.js`, tests) | Junie in PyCharm | Factored the first-phase counts into a shared helper, added the `opp_side` option, first-phase pick shares and side-weighted ban targets, the side selector and 3 tests, keeping the backtested ban ranking unchanged |
 
 ## AI data settings
 

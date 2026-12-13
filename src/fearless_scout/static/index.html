@@ -16,6 +16,13 @@
 <section class="controls">
   <label>Our team <select id="us"></select></label>
   <label>Opponent <select id="opp"></select></label>
+  <label>Opponent side
+    <select id="oppSide">
+      <option value="">Any</option>
+      <option value="blue">Blue</option>
+      <option value="red">Red</option>
+    </select>
+  </label>
   <label>Replay a past series
     <select id="series"><option value="">Live (today, nothing locked)</option></select>
   </label>
@@ -46,6 +53,7 @@
     <table id="bans"><thead><tr>
       <th>#</th><th>Champion</th><th>Expected picks</th><th>Most likely player</th><th>Evidence</th>
     </tr></thead><tbody></tbody></table>
+    <div id="firstPhaseTargets" class="card" hidden></div>
   </section>
 
   <section class="panel">

@@ -1,7 +1,8 @@
+from collections import Counter
 from datetime import datetime, timezone
 
 from conftest import ACTIONS, G1, G2, G3
-from fearless_scout.scout import locked_champions
+from fearless_scout.scout import DEFAULT_HALF_LIFE_DAYS, locked_champions
 
 G1_PICKS = {G1[i] for i in range(20) if ACTIONS[i] == "pick"}
 
@@ -28,6 +29,45 @@ def test_board_never_suggests_a_locked_champion(scout):
     for p in board["opp"]["players"]:
         assert not {e["champion_id"] for e in p["available"]} & G1_PICKS
         assert 0.0 < p["pool_locked_share"] < 1.0
+
+
+def test_board_side_first_phase_targets_and_shares(scout):
+    as_of = datetime(2025, 3, 9, tzinfo=timezone.utc)
+    unavailable = set()
+    board = scout.draft_board("1", "2", locked=unavailable, as_of=as_of, opp_side="blue", k=100)
+    threats = scout.pick_threats(
+        scout.roster("2", as_of), as_of, unavailable, DEFAULT_HALF_LIFE_DAYS
+    )
+    blue_first_picks = [G2[i] for i in (6, 9, 10)] + [G3[i] for i in (6, 9, 10)]
+    expected_shares = {champ: count / 2 for champ, count in Counter(blue_first_picks).items()}
+    expected_bans = threats[:100]
+    expected_targets = sorted(
+        threats,
+        key=lambda row: -(row["score"] * (1 + expected_shares.get(row["champion_id"], 0.0))),
+    )[:100]
+
+    assert [row["champion_id"] for row in board["ban_suggestions"]] == [
+        row["champion_id"] for row in expected_bans
+    ]
+    assert all(
+        row["first_phase_pick_share"] == expected_shares.get(row["champion_id"], 0.0)
+        for row in board["ban_suggestions"]
+    )
+    assert [row["champion_id"] for row in board["first_phase_targets"]] == [
+        row["champion_id"] for row in expected_targets
+    ]
+
+
+def test_board_side_first_phase_shares_respect_as_of_and_unavailable(scout):
+    as_of = datetime(2025, 3, 5, tzinfo=timezone.utc)
+    unavailable = {G2[6]}
+    board = scout.draft_board("1", "2", locked=unavailable, as_of=as_of, opp_side="blue", k=100)
+
+    assert all(row["champion_id"] not in unavailable for row in board["first_phase_targets"])
+    assert all("first_phase_pick_share" in row for row in board["ban_suggestions"])
+    assert all("first_phase_pick_share" in row for row in board["first_phase_targets"])
+    assert next(row for row in board["ban_suggestions"] if row["champion_id"] == G2[9])["first_phase_pick_share"] == 1.0
+    assert next(row for row in board["ban_suggestions"] if row["champion_id"] == G3[6])["first_phase_pick_share"] == 0.0
 
 
 def test_as_of_hides_future_games(scout):

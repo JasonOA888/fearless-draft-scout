@@ -27,6 +27,7 @@ async function init() {
   $("opp").value = pick(/^Team Liquid/);
   $("us").onchange = () => loadSeriesList().then(refresh);
   $("opp").onchange = () => loadSeriesList().then(refresh);
+  $("oppSide").onchange = refresh;
   $("halfLife").onchange = refresh;
   $("series").onchange = loadSeries;
   $("gameNo").onchange = applyGame;
@@ -90,7 +91,7 @@ function renderSeries() {
 
 async function refresh() {
   const g = state.series?.games.find((x) => String(x.game_number) === $("gameNo").value);
-  const params = { us: $("us").value, opp: $("opp").value, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
+  const params = { us: $("us").value, opp: $("opp").value, opp_side: $("oppSide").value, locked: [...state.locks].join(","), half_life: $("halfLife").value, as_of: g ? g.started_at : "" };
   const [board, profile] = await Promise.all([api("board", params), api("team", { id: params.opp, as_of: params.as_of, half_life: params.half_life })]);
   renderBoard(board);
   renderProfile(profile);
@@ -99,11 +100,19 @@ async function refresh() {
 function renderBoard(b) {
   $("asOf").textContent = `using games before ${b.as_of.slice(0, 10)}`;
   const max = Math.max(...b.ban_suggestions.map((t) => t.score), 0.01);
+  const shareHeader = b.opp_side ? "<th>First-phase pick share</th>" : "";
+  $("bans").querySelector("thead tr").innerHTML = `
+    <th>#</th><th>Champion</th><th>Expected picks</th><th>Most likely player</th>${shareHeader}<th>Evidence</th>`;
   $("bans").querySelector("tbody").innerHTML = b.ban_suggestions.map((t, i) => `
     <tr><td>${i + 1}</td><td><strong>${esc(t.champion)}</strong></td>
       <td>${t.score.toFixed(2)}<div class="bar" style="width:${(100 * t.score) / max}%"></div></td>
       <td>${esc(t.player)} <span class="role">${esc(t.role)}</span> ${pct(t.probability)}</td>
+      ${b.opp_side ? `<td>${pct(t.first_phase_pick_share)}</td>` : ""}
       <td>${t.evidence === "personal" ? `${record(t.wins, t.games)}, last ${esc(t.last_played)}` : `<span class="hint">no games on it; strong in the ${esc(t.role)} meta</span>`}</td></tr>`).join("");
+  const targets = $("firstPhaseTargets");
+  targets.hidden = !b.opp_side;
+  targets.innerHTML = b.opp_side ? `<h3>First-phase targets · ${esc(b.opp_side)} side</h3>
+    <ol>${b.first_phase_targets.map((t) => `<li><strong>${esc(t.champion)}</strong> <span class="hint">${pct(t.first_phase_pick_share)} first-phase pick share</span></li>`).join("")}</ol>` : "";
   $("oppTitle").textContent = `${b.opp.team}: remaining pools`;
   $("usTitle").textContent = `${b.us.team}: remaining pools`;
   $("oppPlayers").innerHTML = players(b.opp.players);
