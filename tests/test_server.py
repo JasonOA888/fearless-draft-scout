@@ -1,0 +1,47 @@
+import json
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from fearless_scout.server import Api, make_handler
+
+
+@pytest.fixture()
+def base_url(scout):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Api(scout)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+
+
+def get(url):
+    with urllib.request.urlopen(url) as r:
+        return r.status, r.read()
+
+
+def test_meta_and_board(base_url):
+    status, body = get(base_url + "/api/meta")
+    meta = json.loads(body)
+    assert status == 200 and meta["games"] == 3 and len(meta["teams"]) == 2
+    status, body = get(base_url + "/api/board?us=1&opp=2&as_of=2025-03-01T11:00:00Z")
+    assert status == 200 and json.loads(body)["opp"]["team"] == "Beta Gaming"
+
+
+def test_series_replay(base_url):
+    _, body = get(base_url + "/api/series?id=100")
+    s = json.loads(body)
+    assert [g["game_number"] for g in s["games"]] == [1, 2]
+    assert len(s["games"][1]["locked_before"]) == 10
+
+
+def test_static_and_errors(base_url):
+    status, body = get(base_url + "/")
+    assert status == 200 and b"Fearless Draft Scout" in body
+    for path in ("/../pyproject.toml", "/nope.py", "/api/board"):
+        with pytest.raises(urllib.error.HTTPError) as err:
+            get(base_url + path)
+        assert err.value.code in (400, 404)

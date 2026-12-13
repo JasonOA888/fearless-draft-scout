@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fearless Draft Scout</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Fearless Draft Scout</h1>
+  <p class="sub">Series-aware draft prep from professional match data. Every number shows its sample size.</p>
+</header>
+
+<section class="controls">
+  <label>Our team <select id="us"></select></label>
+  <label>Opponent <select id="opp"></select></label>
+  <label>Replay a past series
+    <select id="series"><option value="">Live (today, nothing locked)</option></select>
+  </label>
+  <label>Before game <select id="gameNo"></select></label>
+  <label>Recency half-life
+    <select id="halfLife">
+      <option value="21">21 days</option>
+      <option value="45" selected>45 days</option>
+      <option value="90">90 days</option>
+    </select>
+  </label>
+</section>
+
+<section class="locks">
+  <div>
+    <strong>Fearless locks</strong>
+    <span class="hint">champions picked earlier in the series, unavailable to both teams</span>
+  </div>
+  <div id="lockChips" class="chips"></div>
+  <input id="lockInput" list="champList" placeholder="Add a champion to lock...">
+  <datalist id="champList"></datalist>
+  <button id="clearLocks" type="button">Clear</button>
+</section>
+
+<main>
+  <section class="panel wide">
+    <h2>Ban targets <span id="asOf" class="hint"></span></h2>
+    <table id="bans"><thead><tr>
+      <th>#</th><th>Champion</th><th>Expected picks</th><th>Most likely player</th><th>Evidence</th>
+    </tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2 id="oppTitle">Opponent players</h2>
+    <div id="oppPlayers"></div>
+  </section>
+  <section class="panel">
+    <h2 id="usTitle">Our players</h2>
+    <div id="usPlayers"></div>
+  </section>
+
+  <section class="panel wide">
+    <h2 id="profileTitle">Opponent tendencies</h2>
+    <div id="profile" class="grid"></div>
+  </section>
+
+  <section class="panel wide" id="seriesPanel" hidden>
+    <h2>Series replay</h2>
+    <div id="seriesGames" class="grid"></div>
+  </section>
+</main>
+
+<footer>
+  Match data provided by GRID for the Sky's The Limit 2026 hackathon; read locally, never uploaded.
+  League of Legends is a trademark of Riot Games, Inc. This project is not endorsed by Riot Games.
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
