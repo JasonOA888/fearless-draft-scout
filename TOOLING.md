@@ -1,7 +1,6 @@
 # Tooling
 
-> **Draft.** This file is completed as the project moves into JetBrains tools. It must stay accurate:
-> it records which tools produced which parts of the project.
+This file records which tools produced which parts of the project.
 
 ## Phase 1: before JetBrains (December 2026)
 
